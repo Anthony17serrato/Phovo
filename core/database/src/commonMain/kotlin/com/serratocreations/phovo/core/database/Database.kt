@@ -5,7 +5,6 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import com.serratocreations.phovo.core.database.dao.ServerConfigDao
-import com.serratocreations.phovo.core.database.dao.PhovoMediaDao
 import com.serratocreations.phovo.core.database.dao.ClientConfigDao
 import com.serratocreations.phovo.core.database.dao.PermissionsDao
 import com.serratocreations.phovo.core.database.entities.ServerConfigEntity
@@ -29,9 +28,8 @@ import com.serratocreations.phovo.core.database.entities.PermissionsEntity
     version = 1
 )
 @ConstructedBy(AppDatabaseConstructor::class)
-abstract class PhovoDatabase : RoomDatabase() {
+abstract class PhovoDatabase : RoomDatabase(), MediaDatabase {
     abstract fun getServerConfigDao(): ServerConfigDao
-    abstract fun getPhovoItemDao(): PhovoMediaDao
     abstract fun getClientConfigDao(): ClientConfigDao
     abstract fun getPermissionsDao(): PermissionsDao
 }
