@@ -14,5 +14,8 @@ kotlin {
             implementation(projects.core.common)
             implementation(projects.core.model)
         }
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
     }
 }

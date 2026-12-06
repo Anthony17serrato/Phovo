@@ -2,44 +2,8 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "7d04d90e4f89a111663dadedfce77d51",
+    "identityHash": "1d8a33ec7bf91d2fc16172568714cc65",
     "entities": [
-      {
-        "tableName": "ServerConfigEntity",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `backup_directory` TEXT NOT NULL, `server_name` TEXT NOT NULL, `server_id` TEXT NOT NULL, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "backupDirectory",
-            "columnName": "backup_directory",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "serverName",
-            "columnName": "server_name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "serverId",
-            "columnName": "server_id",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
       {
         "tableName": "MediaItemMetadataEntity",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`assetHash` TEXT NOT NULL, `isSynced` INTEGER NOT NULL, `fileName` TEXT NOT NULL, `timeStampUtcMs` INTEGER NOT NULL, `timeOffsetMs` INTEGER NOT NULL, `size` INTEGER NOT NULL, `mediaType` TEXT NOT NULL, `videoDurationMs` INTEGER, `displayWidth` INTEGER NOT NULL, `displayHeight` INTEGER NOT NULL, PRIMARY KEY(`assetHash`))",
@@ -268,7 +232,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7d04d90e4f89a111663dadedfce77d51')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1d8a33ec7bf91d2fc16172568714cc65')"
     ]
   }
 }

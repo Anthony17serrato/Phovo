@@ -4,21 +4,18 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
-import com.serratocreations.phovo.core.database.dao.ServerConfigDao
-import com.serratocreations.phovo.core.database.dao.PhovoMediaDao
 import com.serratocreations.phovo.core.database.dao.ClientConfigDao
 import com.serratocreations.phovo.core.database.dao.PermissionsDao
-import com.serratocreations.phovo.core.database.entities.ServerConfigEntity
-import com.serratocreations.phovo.core.database.entities.MediaItemMetadataEntity
+import com.serratocreations.phovo.core.database.entities.ClientConfigEntity
 import com.serratocreations.phovo.core.database.entities.LocalMediaEntity
+import com.serratocreations.phovo.core.database.entities.MediaItemMetadataEntity
+import com.serratocreations.phovo.core.database.entities.PermissionsEntity
 import com.serratocreations.phovo.core.database.entities.ProcessingMediaEntity
 import com.serratocreations.phovo.core.database.entities.SyncLogEntity
-import com.serratocreations.phovo.core.database.entities.ClientConfigEntity
-import com.serratocreations.phovo.core.database.entities.PermissionsEntity
 
+/** The mobile client's database: the shared media tables plus the client's own. */
 @Database(
     entities = [
-        ServerConfigEntity::class,
         MediaItemMetadataEntity::class,
         LocalMediaEntity::class,
         ProcessingMediaEntity::class,
@@ -28,16 +25,14 @@ import com.serratocreations.phovo.core.database.entities.PermissionsEntity
     ],
     version = 1
 )
-@ConstructedBy(AppDatabaseConstructor::class)
-abstract class PhovoDatabase : RoomDatabase() {
-    abstract fun getServerConfigDao(): ServerConfigDao
-    abstract fun getPhovoItemDao(): PhovoMediaDao
+@ConstructedBy(ClientDatabaseConstructor::class)
+abstract class ClientDatabase : RoomDatabase(), MediaDatabase {
     abstract fun getClientConfigDao(): ClientConfigDao
     abstract fun getPermissionsDao(): PermissionsDao
 }
 
 // The Room compiler generates the `actual` implementations.
 @Suppress("NO_ACTUAL_FOR_EXPECT")
-expect object AppDatabaseConstructor : RoomDatabaseConstructor<PhovoDatabase> {
-    override fun initialize(): PhovoDatabase
+expect object ClientDatabaseConstructor : RoomDatabaseConstructor<ClientDatabase> {
+    override fun initialize(): ClientDatabase
 }
