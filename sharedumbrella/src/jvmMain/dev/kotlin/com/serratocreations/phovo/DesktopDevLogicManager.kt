@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 
 class DesktopDevLogicManager(
     private val serverConfigRepository: DesktopServerConfigRepository,
-    private val getPhovoItemDao: PhovoMediaDao
+    private val phovoMediaDao: PhovoMediaDao
 ): DevLogicManager() {
     override suspend fun resetAppState() {
         super.resetAppState()
@@ -19,6 +19,6 @@ class DesktopDevLogicManager(
                 file.delete(mustExist = false)
             }
         }
-        getPhovoItemDao.clearAllMediaData()
+        phovoMediaDao.clearAllMediaData()
     }
 }
