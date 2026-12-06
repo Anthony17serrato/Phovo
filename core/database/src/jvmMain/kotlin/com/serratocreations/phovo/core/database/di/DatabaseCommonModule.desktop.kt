@@ -5,6 +5,7 @@ import com.serratocreations.phovo.core.common.util.AppDataDirectoryUtil
 import com.serratocreations.phovo.core.database.MediaDatabase
 import com.serratocreations.phovo.core.database.ServerDatabase
 import com.serratocreations.phovo.core.database.ServerDatabase_Impl
+import com.serratocreations.phovo.core.database.dao.CatalogDao
 import com.serratocreations.phovo.core.database.dao.ServerConfigDao
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -27,6 +28,10 @@ internal actual fun getAndroidDesktopIosModule(): Module = module {
 
     single<ServerConfigDao> {
         get<ServerDatabase>().getServerConfigDao()
+    }
+
+    single<CatalogDao> {
+        get<ServerDatabase>().getCatalogDao()
     }
 }
 
