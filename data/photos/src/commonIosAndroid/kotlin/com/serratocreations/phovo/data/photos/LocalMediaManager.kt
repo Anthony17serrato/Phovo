@@ -11,6 +11,7 @@ import com.serratocreations.phovo.data.photos.local.model.ScanEvent
 import com.serratocreations.phovo.data.photos.model.BackupState
 import com.serratocreations.phovo.data.photos.model.ProcessingProgress
 import com.serratocreations.phovo.data.photos.model.ProcessingState
+import com.serratocreations.phovo.data.photos.repository.ClientMediaRepository
 import com.serratocreations.phovo.data.photos.repository.LocalAndRemoteMediaRepository
 import com.serratocreations.phovo.data.photos.repository.model.SyncState
 import com.serratocreations.phovo.data.photos.util.FileHashCalculator
@@ -46,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 
 class LocalMediaManager(
+    private val clientMediaRepository: ClientMediaRepository,
     private val localAndRemoteMediaRepository: LocalAndRemoteMediaRepository,
     private val localMediaProcessor: LocalMediaProcessor,
     private val fileHashCalculator: FileHashCalculator,
@@ -176,7 +178,7 @@ class LocalMediaManager(
         for (fileToProcess in processMediaReceiveChannel) {
             yield()
             val assetHash = fileHashCalculator.computeSha256(fileToProcess)
-            val isAssetAlreadyProcessed = localAndRemoteMediaRepository
+            val isAssetAlreadyProcessed = clientMediaRepository
                 .getMediaItemByAssetHash(assetHash)
                 .let { it != null }
             if (isAssetAlreadyProcessed.not()) {
@@ -186,7 +188,7 @@ class LocalMediaManager(
                         log.e { "Processing failed ${result.reason}" }
                     }
                     is MediaProcessingResult.Success -> {
-                        localAndRemoteMediaRepository.addOrUpdateMediaItem(result.mediaItem)
+                        clientMediaRepository.addOrUpdateMediaItem(result.mediaItem)
                     }
                 }
             }

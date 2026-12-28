@@ -1,8 +1,6 @@
 package com.serratocreations.phovo.data.photos.repository
 
-import com.serratocreations.phovo.core.database.entities.LocalMediaEntity
 import com.serratocreations.phovo.core.database.entities.LocalMediaItemWithMetadata
-import com.serratocreations.phovo.core.database.entities.MediaItemMetadataEntity
 import com.serratocreations.phovo.core.logger.PhovoLogger
 import com.serratocreations.phovo.core.model.MediaType
 import com.serratocreations.phovo.core.model.network.MediaItemDto
@@ -35,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.seconds
 
-interface LocalAndRemoteMediaRepository: LocalMediaRepository, RemoteMediaRepository {
+interface LocalAndRemoteMediaRepository: RemoteMediaRepository {
 
     /**
      * Adds the [syncQueueable] to the sync queue. media added using this API gets picked up by
@@ -64,7 +62,7 @@ interface LocalAndRemoteMediaRepository: LocalMediaRepository, RemoteMediaReposi
 }
 
 class LocalAndRemoteMediaRepositoryImpl(
-    private val localMediaRepository: LocalMediaRepository,
+    private val clientMediaRepository: ClientMediaRepository,
     private val remoteMediaRepository: RemoteMediaRepository,
     private val applicationScope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
@@ -97,11 +95,11 @@ class LocalAndRemoteMediaRepositoryImpl(
         var syncCandidate: LocalMediaItemWithMetadata?
         do {
             yield()
-            syncCandidate = localMediaRepository.getNextUnsyncedItemExcludingUuidSet(
+            syncCandidate = clientMediaRepository.getNextUnsyncedItemExcludingUuidSet(
                 mediaType = type
             ) ?: return null // No remaining items to sync
             val isAddedToSync =
-                localMediaRepository.claimItemForSync(syncCandidate.mediaItemMetadataEntity.assetHash)
+                clientMediaRepository.claimItemForSync(syncCandidate.mediaItemMetadataEntity.assetHash)
         } while (isAddedToSync.not())
         return syncCandidate
     }
@@ -133,14 +131,14 @@ class LocalAndRemoteMediaRepositoryImpl(
             log.i { "sync complete for item hash $assetHash result $result" }
             when (result) {
                 is NetworkResult.NetworkError -> {
-                    localMediaRepository.addSyncFailure(
+                    clientMediaRepository.addSyncFailure(
                         assetHash = assetHash,
                         errorMessage = result.message
                     )
                 }
 
                 is NetworkResult.NetworkSuccess -> {
-                    localMediaRepository.removeSyncAsset(nextUnsyncedItem.mediaItemMetadataEntity.assetHash)
+                    clientMediaRepository.removeSyncAsset(nextUnsyncedItem.mediaItemMetadataEntity.assetHash)
                 }
             }
         }
@@ -154,7 +152,7 @@ class LocalAndRemoteMediaRepositoryImpl(
             // TODO check assetHash is not being processed by other workers and add to set of uuids
             //  which are being currently processed
             val localMediaItemWithMetadata =
-                localMediaRepository.getLocalMediaItemWithMetadataByAssetHash(assetHash)
+                clientMediaRepository.getLocalMediaItemWithMetadataByAssetHash(assetHash)
             localMediaItemWithMetadata?.let { mediaItemEntityNotNull ->
                 syncMediaItem(mediaItemEntityNotNull)
             }
@@ -198,7 +196,7 @@ class LocalAndRemoteMediaRepositoryImpl(
             )
         }
         if (isSuccess) {
-            localMediaRepository.markAsSynced(assetHash = assetHash)
+            clientMediaRepository.markAsSynced(assetHash = assetHash)
         } else {
             log.w { "sync failed to upload item with hash $assetHash with result $result" }
         }
@@ -207,7 +205,7 @@ class LocalAndRemoteMediaRepositoryImpl(
 
     override fun phovoMediaFlow(): Flow<List<MediaItem>> {
         val remoteItemsFlow = remoteMediaRepository.phovoMediaFlow()
-        val localItemsFlow = localMediaRepository.phovoMediaFlow()
+        val localItemsFlow = clientMediaRepository.phovoMediaFlow()
 
         return combine(remoteItemsFlow, localItemsFlow) { remote, local ->
             (local + remote).distinctBy { it.uniqueAssetIdentifier }
@@ -227,8 +225,8 @@ class LocalAndRemoteMediaRepositoryImpl(
     private val syncMutex = Mutex()
     override fun sync(moreMediaExpected: Flow<Boolean>): Flow<SyncState> = channelFlow {
         syncMutex.withLock {
-            clearNonFailedSyncLogs()
-            val initialUnsynced = observeUnsyncedMedia().first()
+            clientMediaRepository.clearNonFailedSyncLogs()
+            val initialUnsynced = clientMediaRepository.observeUnsyncedMedia().first()
             val syncState = MutableStateFlow(
                 SyncState.Syncing(
                     currentPendingSyncQuantity = initialUnsynced.count,
@@ -238,7 +236,7 @@ class LocalAndRemoteMediaRepositoryImpl(
 
             val syncProgressJob = launch {
                 launch {
-                    observeUnsyncedMedia().collect { unsyncedMedia ->
+                    clientMediaRepository.observeUnsyncedMedia().collect { unsyncedMedia ->
                         syncState.update { currentState ->
                             currentState.copy(
                                 currentPendingSyncQuantity = unsyncedMedia.count,
@@ -266,7 +264,7 @@ class LocalAndRemoteMediaRepositoryImpl(
                 SyncState.SyncComplete(
                     backedUpQuantity = syncState.value.syncedCount,
                     // TODO this may need to be calculated differently to accurately summarize fail count
-                    failureQuantity = observeUnsyncedMedia().first().count
+                    failureQuantity = clientMediaRepository.observeUnsyncedMedia().first().count
                 )
             )
         }
@@ -279,56 +277,4 @@ class LocalAndRemoteMediaRepositoryImpl(
     ) = remoteMediaRepository.syncMedia(media, mediaUri, onBytesSent)
 
     override fun observeConnectionState() = remoteMediaRepository.observeConnectionState()
-
-    override suspend fun getMediaItemByAssetHash(assetHash: String) = localMediaRepository.getMediaItemByAssetHash(assetHash)
-
-    override suspend fun getLocalMediaItemWithMetadataByAssetHash(assetHash: String): LocalMediaItemWithMetadata? {
-        return localMediaRepository.getLocalMediaItemWithMetadataByAssetHash(assetHash)
-    }
-
-    override suspend fun getLocalMediaByAssetHash(assetHash: String): LocalMediaEntity? {
-        return localMediaRepository.getLocalMediaByAssetHash(assetHash = assetHash)
-    }
-
-    override suspend fun doesCompleteAssetExist(assetHash: String): Boolean =
-        localMediaRepository.doesCompleteAssetExist(assetHash = assetHash)
-
-    override suspend fun observeFirstUnprocessedFullLocalMedia(): Flow<LocalMediaEntity?> =
-        localMediaRepository.observeFirstUnprocessedFullLocalMedia()
-
-    override suspend fun tryProcessingClaim(assetHash: String): Boolean =
-        localMediaRepository.tryProcessingClaim(assetHash)
-
-    override suspend fun removeProcessingClaim(assetHash: String) =
-        localMediaRepository.removeProcessingClaim(assetHash = assetHash)
-
-    override suspend fun addOrUpdateMediaItem(mediaItem: MediaItem) = localMediaRepository.addOrUpdateMediaItem(mediaItem)
-
-    override suspend fun addOrUpdateLocalMediaItem(localMediaEntity: LocalMediaEntity) =
-        localMediaRepository.addOrUpdateLocalMediaItem(localMediaEntity)
-
-    override fun observeUnsyncedMedia() = localMediaRepository.observeUnsyncedMedia()
-
-    override suspend fun updateMediaItem(mediaItemMetadataEntity: MediaItemMetadataEntity) =
-        localMediaRepository.updateMediaItem(mediaItemMetadataEntity)
-
-    override suspend fun getNextUnsyncedItemExcludingUuidSet(
-        mediaType: MediaType
-    ) = localMediaRepository.getNextUnsyncedItemExcludingUuidSet(mediaType)
-
-    override suspend fun markAsSynced(assetHash: String) {
-        localMediaRepository.markAsSynced(assetHash)
-    }
-
-    override suspend fun claimItemForSync(assetHash: String): Boolean =
-        localMediaRepository.claimItemForSync(assetHash)
-
-    override suspend fun removeSyncAsset(assetHash: String) =
-        localMediaRepository.removeSyncAsset(assetHash)
-
-    override suspend fun addSyncFailure(assetHash: String, errorMessage: String?) =
-        localMediaRepository.addSyncFailure(assetHash, errorMessage)
-
-    override suspend fun clearNonFailedSyncLogs() =
-        localMediaRepository.clearNonFailedSyncLogs()
 }

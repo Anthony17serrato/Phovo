@@ -6,6 +6,8 @@ import com.serratocreations.phovo.core.common.di.IO_DISPATCHER
 import com.serratocreations.phovo.data.photos.LocalMediaManager
 import com.serratocreations.phovo.data.photos.network.IosAndroidMediaNetworkDataSource
 import com.serratocreations.phovo.data.photos.network.MediaNetworkDataSource
+import com.serratocreations.phovo.data.photos.repository.ClientMediaRepository
+import com.serratocreations.phovo.data.photos.repository.ClientMediaRepositoryImpl
 import com.serratocreations.phovo.data.photos.repository.LocalAndRemoteMediaRepository
 import com.serratocreations.phovo.data.photos.repository.LocalAndRemoteMediaRepositoryImpl
 import com.serratocreations.phovo.data.photos.repository.MediaRepository
@@ -31,9 +33,13 @@ internal actual fun getAndroidDesktopIosModules(): Module = module {
         RemoteMediaRepository::class
     )
 
+    single<ClientMediaRepository> {
+        ClientMediaRepositoryImpl(mediaDao = get())
+    }
+
     single {
         LocalAndRemoteMediaRepositoryImpl(
-            localMediaRepository = get(),
+            clientMediaRepository = get(),
             remoteMediaRepository = get(),
             applicationScope = get(APPLICATION_SCOPE),
             ioDispatcher = get(IO_DISPATCHER),
@@ -47,6 +53,7 @@ internal actual fun getAndroidDesktopIosModules(): Module = module {
 
     single {
         LocalMediaManager(
+            clientMediaRepository = get(),
             localAndRemoteMediaRepository = get(),
             localMediaProcessor = get(),
             fileHashCalculator = get(),

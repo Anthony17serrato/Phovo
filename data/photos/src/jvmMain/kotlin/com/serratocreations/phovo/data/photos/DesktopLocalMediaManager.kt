@@ -4,7 +4,7 @@ import com.serratocreations.phovo.core.common.performance.ProcessingCpuBudget
 import com.serratocreations.phovo.core.logger.PhovoLogger
 import com.serratocreations.phovo.data.photos.local.DesktopLocalMediaProcessor
 import com.serratocreations.phovo.data.photos.local.DesktopLocalMediaProcessor.FileType
-import com.serratocreations.phovo.data.photos.repository.LocalMediaRepository
+import com.serratocreations.phovo.data.photos.repository.ServerMediaRepository
 import com.serratocreations.phovo.data.photos.util.FileHashCalculator
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.createDirectories
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 
 class DesktopLocalMediaManager(
-    private val localMediaRepository: LocalMediaRepository,
+    private val serverMediaRepository: ServerMediaRepository,
     private val localMediaProcessor: DesktopLocalMediaProcessor,
     private val ioDispatcher: CoroutineDispatcher,
     private val fileHashCalculator: FileHashCalculator,
@@ -86,12 +86,12 @@ class DesktopLocalMediaManager(
     suspend fun processKnownLocalItems(
         processMediaChannel: SendChannel<PlatformFile>
     ) {
-        localMediaRepository.observeFirstUnprocessedFullLocalMedia().collect { localItemToProcess ->
+        serverMediaRepository.observeFirstUnprocessedFullLocalMedia().collect { localItemToProcess ->
             if (localItemToProcess == null) {
                 log.i { "All known items have been processed currently" }
                 return@collect
             }
-            val claimed = localMediaRepository.tryProcessingClaim(localItemToProcess.assetHash)
+            val claimed = serverMediaRepository.tryProcessingClaim(localItemToProcess.assetHash)
             if (claimed) {
                 processMediaChannel.send(PlatformFile(localItemToProcess.localUri))
             }
@@ -129,7 +129,7 @@ class DesktopLocalMediaManager(
                 yield()
                 // TODO This work can be optimized with parallel decomposition
                 val fileHash = fileHashCalculator.computeSha256(directoryChild)
-                val existingKnownAsset = localMediaRepository.getLocalMediaByAssetHash(fileHash)
+                val existingKnownAsset = serverMediaRepository.getLocalMediaByAssetHash(fileHash)
                 // asset is not known, process it
                 if (existingKnownAsset == null) emit(directoryChild)
             }
@@ -161,8 +161,8 @@ class DesktopLocalMediaManager(
 
             FileType.Other, FileType.Partial -> null
         }?.let { mediaItem ->
-            localMediaRepository.addOrUpdateMediaItem(mediaItem)
-            localMediaRepository.removeProcessingClaim(mediaItem.uniqueAssetIdentifier)
+            serverMediaRepository.addOrUpdateMediaItem(mediaItem)
+            serverMediaRepository.removeProcessingClaim(mediaItem.uniqueAssetIdentifier)
         }
     }
 
