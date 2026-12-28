@@ -13,9 +13,8 @@ import com.serratocreations.phovo.core.workmanager.PhovoWorker
 import com.serratocreations.phovo.core.workmanager.WorkResult
 import com.serratocreations.phovo.data.permissions.PermissionRepository
 import com.serratocreations.phovo.data.permissions.PermissionStatus
-import com.serratocreations.phovo.data.photos.LocalMediaManager
+import com.serratocreations.phovo.data.photos.BackupManager
 import com.serratocreations.phovo.data.photos.model.BackupState
-import com.serratocreations.phovo.data.photos.repository.LocalAndRemoteMediaRepository
 import com.serratocreations.phovo.data.server.ServerAddressResolver
 import com.serratocreations.phovo.di.MEDIA_BACKUP_WORKER_ID
 import kotlinx.coroutines.CoroutineScope
@@ -39,14 +38,13 @@ private const val MEDIA_BACKUP_PERIODIC_WORK = "media-backup-periodic"
 abstract class AndroidIosAppInitializer(
     private val applicationScope: CoroutineScope,
     private val serverAddressResolver: Lazy<ServerAddressResolver>,
-    private val localAndRemoteMediaRepository: Lazy<LocalAndRemoteMediaRepository>,
     private val permissionRepository: Lazy<PermissionRepository>,
-    private val localMediaManager: Lazy<LocalMediaManager>,
+    private val backupManager: Lazy<BackupManager>,
     private val workManager: Lazy<PhovoWorkManager>
 ): AndroidDesktopIosAppInitializer() {
 
     private val isBackupBusy: Flow<Boolean> by lazy {
-        localMediaManager.value.backupState.map { !it.isIdle }.distinctUntilChanged()
+        backupManager.value.backupState.map { !it.isIdle }.distinctUntilChanged()
     }
 
     override fun initialize() {
@@ -57,7 +55,7 @@ abstract class AndroidIosAppInitializer(
 
     private fun initiateBackupWork() = applicationScope.launch {
         // No point scheduling periodic backups until there is something to back up. Busy
-        // detection below needs no gate: LocalMediaManager does not process without gallery access.
+        // detection below needs no gate: BackupManager does not process without gallery access.
         permissionRepository.value.observeGalleryPermissionStatus()
             .first { status -> status.permissionStatus == PermissionStatus.Granted || status.isLimited }
 
@@ -98,14 +96,14 @@ abstract class AndroidIosAppInitializer(
 }
 
 class MediaBackupWorker(
-    private val localMediaManager: LocalMediaManager
+    private val backupManager: BackupManager
 ) : PhovoWorker() {
     @OptIn(FlowPreview::class)
     override suspend fun doWork(): WorkResult = coroutineScope {
         launch {
             // Processing reports progress too, otherwise iOS would expire the task during a long
             // processing run with nothing uploading yet.
-            localMediaManager.backupState
+            backupManager.backupState
                 .filterIsInstance<BackupState.Active>()
                 .sample(PROGRESS_REPORT_INTERVAL)
                 .map { it.progress() }
@@ -113,7 +111,7 @@ class MediaBackupWorker(
                     setProgress(completed = backupProgress.completed, total = backupProgress.total)
                 }
         }
-        localMediaManager.joinOrStartBackup()
+        backupManager.joinOrStartBackup()
         coroutineContext.cancelChildren()
         WorkResult.Success
     }

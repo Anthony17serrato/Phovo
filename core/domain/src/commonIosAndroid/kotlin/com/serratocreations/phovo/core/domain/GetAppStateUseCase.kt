@@ -2,10 +2,10 @@ package com.serratocreations.phovo.core.domain
 
 import com.serratocreations.phovo.core.domain.model.PhovoAppState
 import com.serratocreations.phovo.core.model.network.ServerConnectionState
-import com.serratocreations.phovo.data.photos.LocalMediaManager
+import com.serratocreations.phovo.data.photos.BackupManager
 import com.serratocreations.phovo.data.photos.model.BackupState
 import com.serratocreations.phovo.data.photos.model.ProcessingState
-import com.serratocreations.phovo.data.photos.repository.LocalAndRemoteMediaRepository
+import com.serratocreations.phovo.data.photos.repository.RemoteMediaRepository
 import com.serratocreations.phovo.data.photos.repository.model.SyncState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -17,13 +17,13 @@ import kotlinx.coroutines.flow.combine
  * Network connection.
  */
 class GetAppStateUseCase(
-    private val localAndRemoteMediaRepository: LocalAndRemoteMediaRepository,
-    private val localMediaManager: LocalMediaManager
+    private val remoteMediaRepository: RemoteMediaRepository,
+    private val backupManager: BackupManager
 ) {
     operator fun invoke(): Flow<PhovoAppState> {
         return combine(
-            localAndRemoteMediaRepository.observeConnectionState(),
-            localMediaManager.backupState
+            remoteMediaRepository.observeConnectionState(),
+            backupManager.backupState
         ) { connectionState, backupState ->
             // Checked before the connection: without gallery access nothing can be backed up, so
             // a server problem would point the user at the wrong fix.

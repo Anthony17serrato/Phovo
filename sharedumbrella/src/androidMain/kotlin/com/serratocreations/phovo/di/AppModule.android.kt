@@ -17,9 +17,8 @@ class AndroidApplicationPlatformModuleFetcher: IosAndroidApplicationPlatformModu
             AndroidAppInitializer(
                 applicationScope = get(APPLICATION_SCOPE),
                 serverAddressResolver = inject(),
-                localAndRemoteMediaRepository = inject(),
                 permissionRepository = inject(),
-                localMediaManager = inject(),
+                backupManager = inject(),
                 workManager = inject()
             )
         }
