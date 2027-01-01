@@ -6,6 +6,8 @@ object ApiEndpoints {
     /** Returns [ServerHealth]: liveness plus the identity a client verifies the server against. */
     val HEALTH_API = Endpoint("health")
     val GET_ALL_MEDIA_API = Endpoint("all_media/")
+    /** Returns a [MediaChangesPage]. Takes the query parameters in [MediaChangesParams]. */
+    val MEDIA_CHANGES_API = Endpoint("media/changes")
     val LOW_RES_THUMBNAIL_API = Endpoint("low_res_thumbnails/")
     val HIGH_RES_THUMBNAIL_API = Endpoint("high_res_thumbnails/")
     val SOURCE_FILE_API = Endpoint("source_file/")

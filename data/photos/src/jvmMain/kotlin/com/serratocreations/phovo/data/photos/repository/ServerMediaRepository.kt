@@ -5,6 +5,8 @@ import com.serratocreations.phovo.core.database.dao.PhovoMediaDao
 import com.serratocreations.phovo.core.database.entities.LocalMediaEntity
 import com.serratocreations.phovo.core.database.entities.ProcessingMediaEntity
 import com.serratocreations.phovo.core.database.entities.ProcessingState
+import com.serratocreations.phovo.core.model.network.MediaChangesPage
+import com.serratocreations.phovo.data.photos.mappers.toMediaItemDto
 import com.serratocreations.phovo.data.photos.mappers.toMediaItemWithMetadataEntity
 import com.serratocreations.phovo.data.photos.mappers.toMediaItems
 import com.serratocreations.phovo.data.photos.repository.model.MediaItem
@@ -22,6 +24,15 @@ interface ServerMediaRepository : MediaRepository {
      * sync, again if they already had it.
      */
     suspend fun addOrUpdateMediaItem(mediaItem: MediaItem)
+
+    /**
+     * @param after the catalog sequence to start after, 0 for the beginning.
+     * @param limit the most items to return, at least 1.
+     */
+    suspend fun getMediaChanges(after: Long, limit: Int): MediaChangesPage
+
+    /** @return the sequence of the newest catalog entry, or 0 if the catalog is empty. */
+    suspend fun getLatestCatalogSeq(): Long
     fun observeFirstUnprocessedFullLocalMedia(): Flow<LocalMediaEntity?>
 
     /** @return false if another worker is already processing the asset. */
@@ -54,6 +65,19 @@ class ServerMediaRepositoryImpl(
             catalogDao.upsertCatalogedMetadata(metadata)
         }
     }
+
+    override suspend fun getMediaChanges(after: Long, limit: Int): MediaChangesPage {
+        // One extra row tells whether there is another page, without a second query.
+        val rows = catalogDao.getCatalogPage(afterCatalogSeq = after, limit = limit + 1)
+        val page = rows.take(limit)
+        return MediaChangesPage(
+            items = page.map { it.mediaItemMetadataEntity.toMediaItemDto() },
+            nextAfter = page.lastOrNull()?.catalogSeq ?: after,
+            hasMore = rows.size > limit
+        )
+    }
+
+    override suspend fun getLatestCatalogSeq(): Long = catalogDao.getLatestCatalogSeq() ?: 0
 
     override fun observeFirstUnprocessedFullLocalMedia(): Flow<LocalMediaEntity?> =
         mediaDao.observeFirstUnprocessedFullLocalMedia()
