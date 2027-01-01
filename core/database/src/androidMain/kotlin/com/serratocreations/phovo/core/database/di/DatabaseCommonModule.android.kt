@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.serratocreations.phovo.core.database.ClientDatabase
 import com.serratocreations.phovo.core.database.MediaDatabase
 import com.serratocreations.phovo.core.database.dao.ClientConfigDao
+import com.serratocreations.phovo.core.database.dao.ClientMediaDao
 import com.serratocreations.phovo.core.database.dao.PermissionsDao
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -23,6 +24,10 @@ internal actual fun getAndroidDesktopIosModule(): Module = module {
 
     single<ClientConfigDao> {
         get<ClientDatabase>().getClientConfigDao()
+    }
+
+    single<ClientMediaDao> {
+        get<ClientDatabase>().getClientMediaDao()
     }
 
     single<PermissionsDao> {

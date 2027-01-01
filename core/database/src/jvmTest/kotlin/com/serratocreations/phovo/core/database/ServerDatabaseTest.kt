@@ -27,7 +27,7 @@ class ServerDatabaseTest {
     }
 
     @Test
-    fun sharedMediaDaoReadsBackWrittenItem() = runBlocking {
+    fun sharedMediaDaoReadsBackCatalogedItem() = runBlocking {
         val metadata = MediaItemMetadataEntity(
             assetHash = "hash",
             isSynced = false,
@@ -42,7 +42,7 @@ class ServerDatabaseTest {
         )
         val local = LocalMediaEntity(assetHash = "hash", localUri = "/photos/photo.jpg", isPartial = false)
 
-        database.getPhovoItemDao().upsertMetadataWithLocalEntity(metadata, local)
+        database.getCatalogDao().upsertCatalogedMetadataWithLocalEntity(metadata, local)
 
         val item = database.getPhovoItemDao().getMediaItemByAssetHash("hash")
         assertEquals(metadata, item?.mediaItemMetadataEntity)

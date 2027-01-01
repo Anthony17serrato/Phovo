@@ -35,7 +35,7 @@ internal actual fun getAndroidDesktopIosModules(): Module = module {
     }
 
     single {
-        ServerMediaRepositoryImpl(mediaDao = get())
+        ServerMediaRepositoryImpl(mediaDao = get(), catalogDao = get())
     } binds arrayOf(
         ServerMediaRepository::class,
         MediaRepository::class

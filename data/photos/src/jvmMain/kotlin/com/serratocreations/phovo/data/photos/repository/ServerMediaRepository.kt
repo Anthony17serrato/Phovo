@@ -1,5 +1,6 @@
 package com.serratocreations.phovo.data.photos.repository
 
+import com.serratocreations.phovo.core.database.dao.CatalogDao
 import com.serratocreations.phovo.core.database.dao.PhovoMediaDao
 import com.serratocreations.phovo.core.database.entities.LocalMediaEntity
 import com.serratocreations.phovo.core.database.entities.ProcessingMediaEntity
@@ -15,6 +16,11 @@ interface ServerMediaRepository : MediaRepository {
     suspend fun getLocalMediaByAssetHash(assetHash: String): LocalMediaEntity?
     suspend fun doesCompleteAssetExist(assetHash: String): Boolean
     suspend fun addOrUpdateLocalMediaItem(localMediaEntity: LocalMediaEntity)
+
+    /**
+     * Stores the item and moves it to the end of the catalog, so clients fetch it on their next
+     * sync, again if they already had it.
+     */
     suspend fun addOrUpdateMediaItem(mediaItem: MediaItem)
     fun observeFirstUnprocessedFullLocalMedia(): Flow<LocalMediaEntity?>
 
@@ -24,7 +30,8 @@ interface ServerMediaRepository : MediaRepository {
 }
 
 class ServerMediaRepositoryImpl(
-    private val mediaDao: PhovoMediaDao
+    private val mediaDao: PhovoMediaDao,
+    private val catalogDao: CatalogDao
 ) : ServerMediaRepository {
 
     override fun phovoMediaFlow(): Flow<List<MediaItem>> =
@@ -42,9 +49,9 @@ class ServerMediaRepositoryImpl(
     override suspend fun addOrUpdateMediaItem(mediaItem: MediaItem) {
         val (metadata, localLocation) = mediaItem.toMediaItemWithMetadataEntity()
         if (localLocation != null) {
-            mediaDao.upsertMetadataWithLocalEntity(metadata, localLocation)
+            catalogDao.upsertCatalogedMetadataWithLocalEntity(metadata, localLocation)
         } else {
-            mediaDao.upsertMetadata(metadata)
+            catalogDao.upsertCatalogedMetadata(metadata)
         }
     }
 
