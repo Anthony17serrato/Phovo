@@ -20,9 +20,8 @@ class IosApplicationPlatformModuleFetcher: IosAndroidApplicationPlatformModuleFe
                 workManager = inject(),
                 applicationScope = get(APPLICATION_SCOPE),
                 serverAddressResolver = inject(),
-                localAndRemoteMediaRepository = inject(),
                 permissionRepository = inject(),
-                localMediaManager = inject()
+                backupManager = inject()
             )
         }
     }

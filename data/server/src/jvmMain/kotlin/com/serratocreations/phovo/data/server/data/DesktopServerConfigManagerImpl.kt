@@ -7,7 +7,7 @@ import com.serratocreations.phovo.core.database.entities.LocalMediaEntity
 import com.serratocreations.phovo.core.logger.PhovoLogger
 import com.serratocreations.phovo.core.model.network.MediaItemDto
 import com.serratocreations.phovo.core.model.network.UploadInitResponse
-import com.serratocreations.phovo.data.photos.repository.LocalMediaRepository
+import com.serratocreations.phovo.data.photos.repository.ServerMediaRepository
 import com.serratocreations.phovo.core.model.ServerConfig
 import com.serratocreations.phovo.core.model.network.ApiEndpoints
 import com.serratocreations.phovo.core.model.network.ServerHealth
@@ -73,7 +73,7 @@ class DesktopServerConfigManagerImpl(
     logger: PhovoLogger,
     private val serverConfigRepository: DesktopServerConfigRepository,
     private val serverEventsRepository: ServerEventsRepository,
-    private val localMediaRepository: LocalMediaRepository,
+    private val serverMediaRepository: ServerMediaRepository,
     private val hostAddressDataSource: HostAddressDataSource,
     private val httpServer: PhovoHttpServer,
     private val appScope: CoroutineScope,
@@ -156,7 +156,7 @@ class DesktopServerConfigManagerImpl(
             }
 
             get("/${GET_ALL_MEDIA_API.value}") {
-                val mediaItems = localMediaRepository.phovoMediaFlow().first()
+                val mediaItems = serverMediaRepository.phovoMediaFlow().first()
                 val mediaItemDtos = mediaItems.map { it.toMediaItemDto() }
                 serverEventsRepository.addServerEventLog("GET_MEDIA_API ${LocalDateTime.now()}")
                 call.respond(HttpStatusCode.OK, mediaItemDtos)
@@ -197,7 +197,7 @@ class DesktopServerConfigManagerImpl(
             get("/${SOURCE_FILE_API.value}{hash}") {
                 val hash = call.parameters["hash"] ?: return@get call.respond(HttpStatusCode.BadRequest, "Missing hash parameter")
 
-                val localItem = localMediaRepository.getLocalMediaByAssetHash(hash)
+                val localItem = serverMediaRepository.getLocalMediaByAssetHash(hash)
                     ?: return@get call.respond(HttpStatusCode.NotFound, "Asset not found")
 
                 val sourceFile = PlatformFile(localItem.localUri)
@@ -214,7 +214,7 @@ class DesktopServerConfigManagerImpl(
                 val mediaItemDto = call.receive<MediaItemDto>()
                 // TODO If file exists but is partial, delete file and allow re-upload
                 // TODO if filename exist but asset hash is different, append a _n to the filename
-                if (localMediaRepository.doesCompleteAssetExist(mediaItemDto.assetHash)) {
+                if (serverMediaRepository.doesCompleteAssetExist(mediaItemDto.assetHash)) {
                     call.respond(
                         HttpStatusCode.OK,
                         UploadInitResponse(
@@ -244,7 +244,7 @@ class DesktopServerConfigManagerImpl(
                     isPartial = true
                 )
 
-                localMediaRepository.addOrUpdateLocalMediaItem(localMediaEntity)
+                serverMediaRepository.addOrUpdateLocalMediaItem(localMediaEntity)
 
                 call.respond(
                     HttpStatusCode.Created,
@@ -277,7 +277,7 @@ class DesktopServerConfigManagerImpl(
             post("/upload/complete") {
                 // TODO verify final file matches the asset hash
                 val localUuid = call.receiveText() // client just sends file uuid
-                var localMediaEntity = localMediaRepository.getLocalMediaByAssetHash(localUuid)
+                var localMediaEntity = serverMediaRepository.getLocalMediaByAssetHash(localUuid)
                     ?: run {
                         call.respond(HttpStatusCode.NotFound, "Server is missing" +
                                 " a record for the provided uuid.")
@@ -305,7 +305,7 @@ class DesktopServerConfigManagerImpl(
                     localUri = moveFileToFinalPath(),
                     isPartial = false
                 )
-                localMediaRepository.addOrUpdateLocalMediaItem(localMediaEntity)
+                serverMediaRepository.addOrUpdateLocalMediaItem(localMediaEntity)
                 call.respond(HttpStatusCode.OK)
             }
         }

@@ -11,8 +11,8 @@ import org.koin.dsl.module
 internal actual val platformModule: Module = module {
     factory<GetAppStateUseCase> {
         GetAppStateUseCase(
-            localAndRemoteMediaRepository = get(),
-            localMediaManager = get()
+            remoteMediaRepository = get(),
+            backupManager = get()
         )
     }
 
