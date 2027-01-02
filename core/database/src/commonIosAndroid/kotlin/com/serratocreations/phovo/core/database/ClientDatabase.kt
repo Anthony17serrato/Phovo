@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import com.serratocreations.phovo.core.database.dao.ClientConfigDao
+import com.serratocreations.phovo.core.database.dao.ClientMediaDao
 import com.serratocreations.phovo.core.database.dao.PermissionsDao
 import com.serratocreations.phovo.core.database.entities.ClientConfigEntity
 import com.serratocreations.phovo.core.database.entities.LocalMediaEntity
@@ -28,6 +29,7 @@ import com.serratocreations.phovo.core.database.entities.SyncLogEntity
 @ConstructedBy(ClientDatabaseConstructor::class)
 abstract class ClientDatabase : RoomDatabase(), MediaDatabase {
     abstract fun getClientConfigDao(): ClientConfigDao
+    abstract fun getClientMediaDao(): ClientMediaDao
     abstract fun getPermissionsDao(): PermissionsDao
 }
 

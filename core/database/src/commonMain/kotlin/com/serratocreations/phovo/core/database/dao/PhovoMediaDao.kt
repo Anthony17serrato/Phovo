@@ -5,9 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Update
 import androidx.room.Upsert
-import com.serratocreations.phovo.core.database.entities.MediaItemMetadataEntity
 import com.serratocreations.phovo.core.database.entities.LocalMediaEntity
 import com.serratocreations.phovo.core.database.entities.LocalMediaItemWithMetadata
 import com.serratocreations.phovo.core.database.entities.MediaItemWithMetadata
@@ -20,36 +18,15 @@ import kotlinx.coroutines.flow.Flow
 
 private const val TAG = "PhovoMediaDao"
 
+/**
+ * Media queries and writes every platform shares. Metadata writes are not here: each platform has
+ * its own, because the server's must also update its catalog.
+ */
 @Dao
 interface PhovoMediaDao {
 
-
-    @Upsert
-    suspend fun upsertMetadata(item: MediaItemMetadataEntity)
-
     @Upsert
     suspend fun upsertLocal(local: LocalMediaEntity)
-
-    @Query(
-        """
-    UPDATE MediaItemMetadataEntity
-    SET isSynced = TRUE
-    WHERE assetHash = :assetHash
-    """
-    )
-    suspend fun markAsSynced(assetHash: String)
-
-    @Transaction
-    suspend fun upsertMetadataWithLocalEntity(
-        metadata: MediaItemMetadataEntity,
-        local: LocalMediaEntity
-    ) {
-        upsertMetadata(metadata)
-        upsertLocal(local)
-    }
-
-    @Update(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun update(item: MediaItemMetadataEntity)
 
     @Transaction
     @Query("SELECT * FROM MediaItemMetadataEntity ORDER BY timeStampUtcMs DESC")

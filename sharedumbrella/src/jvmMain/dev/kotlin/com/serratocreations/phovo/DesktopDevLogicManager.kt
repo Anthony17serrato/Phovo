@@ -1,5 +1,6 @@
 package com.serratocreations.phovo
 
+import com.serratocreations.phovo.core.database.dao.CatalogDao
 import com.serratocreations.phovo.core.database.dao.PhovoMediaDao
 import com.serratocreations.phovo.core.serverconfig.DesktopServerConfigRepository
 import io.github.vinceglb.filekit.delete
@@ -8,7 +9,8 @@ import kotlinx.coroutines.flow.first
 
 class DesktopDevLogicManager(
     private val serverConfigRepository: DesktopServerConfigRepository,
-    private val phovoMediaDao: PhovoMediaDao
+    private val phovoMediaDao: PhovoMediaDao,
+    private val catalogDao: CatalogDao
 ): DevLogicManager() {
     override suspend fun resetAppState() {
         super.resetAppState()
@@ -20,5 +22,6 @@ class DesktopDevLogicManager(
             }
         }
         phovoMediaDao.clearAllMediaData()
+        catalogDao.clearCatalog()
     }
 }

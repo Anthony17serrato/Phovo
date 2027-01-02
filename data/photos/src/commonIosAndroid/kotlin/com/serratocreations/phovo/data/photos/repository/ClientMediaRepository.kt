@@ -1,5 +1,6 @@
 package com.serratocreations.phovo.data.photos.repository
 
+import com.serratocreations.phovo.core.database.dao.ClientMediaDao
 import com.serratocreations.phovo.core.database.dao.PhovoMediaDao
 import com.serratocreations.phovo.core.database.entities.LocalMediaItemWithMetadata
 import com.serratocreations.phovo.core.database.entities.MediaItemWithMetadata
@@ -43,7 +44,8 @@ interface ClientMediaRepository : MediaRepository {
 }
 
 class ClientMediaRepositoryImpl(
-    private val mediaDao: PhovoMediaDao
+    private val mediaDao: PhovoMediaDao,
+    private val clientMediaDao: ClientMediaDao
 ) : ClientMediaRepository {
 
     override fun phovoMediaFlow(): Flow<List<MediaItem>> =
@@ -59,9 +61,9 @@ class ClientMediaRepositoryImpl(
     override suspend fun addOrUpdateMediaItem(mediaItem: MediaItem) {
         val (metadata, localLocation) = mediaItem.toMediaItemWithMetadataEntity()
         if (localLocation != null) {
-            mediaDao.upsertMetadataWithLocalEntity(metadata, localLocation)
+            clientMediaDao.upsertMetadataWithLocalEntity(metadata, localLocation)
         } else {
-            mediaDao.upsertMetadata(metadata)
+            clientMediaDao.upsertMetadata(metadata)
         }
     }
 
@@ -76,7 +78,7 @@ class ClientMediaRepositoryImpl(
         currentTimeUtcMs = Clock.System.now().toEpochMilliseconds()
     )
 
-    override suspend fun markAsSynced(assetHash: String) = mediaDao.markAsSynced(assetHash)
+    override suspend fun markAsSynced(assetHash: String) = clientMediaDao.markAsSynced(assetHash)
 
     override suspend fun claimItemForSync(assetHash: String): Boolean =
         mediaDao.claimItemForSync(assetHash)

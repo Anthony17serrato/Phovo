@@ -20,6 +20,7 @@ import com.serratocreations.phovo.core.model.network.ApiEndpoints.SOURCE_FILE_AP
 import com.serratocreations.phovo.data.photos.mappers.toMediaItemDto
 import com.serratocreations.phovo.core.serverconfig.DesktopServerConfigRepository
 import com.serratocreations.phovo.data.server.data.http.PhovoHttpServer
+import com.serratocreations.phovo.data.server.data.http.mediaChangesRoute
 import com.serratocreations.phovo.data.server.data.network.HostAddressDataSource
 import com.serratocreations.phovo.data.server.data.repository.ServerEventsRepository
 import io.github.vinceglb.filekit.PlatformFile
@@ -151,7 +152,11 @@ class DesktopServerConfigManagerImpl(
                 }
                 call.respond(
                     HttpStatusCode.OK,
-                    ServerHealth(serverId = serverId, serverName = config.serverName)
+                    ServerHealth(
+                        serverId = serverId,
+                        serverName = config.serverName,
+                        latestCatalogSeq = serverMediaRepository.getLatestCatalogSeq()
+                    )
                 )
             }
 
@@ -161,6 +166,8 @@ class DesktopServerConfigManagerImpl(
                 serverEventsRepository.addServerEventLog("GET_MEDIA_API ${LocalDateTime.now()}")
                 call.respond(HttpStatusCode.OK, mediaItemDtos)
             }
+
+            mediaChangesRoute(serverMediaRepository)
 
             // --- THUMBNAILS API ---
             get("/${LOW_RES_THUMBNAIL_API.value}{hash}") {

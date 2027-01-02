@@ -34,7 +34,7 @@ internal actual fun getAndroidDesktopIosModules(): Module = module {
     )
 
     single<ClientMediaRepository> {
-        ClientMediaRepositoryImpl(mediaDao = get())
+        ClientMediaRepositoryImpl(mediaDao = get(), clientMediaDao = get())
     }
 
     single<MediaRepository> {
