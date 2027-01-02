@@ -357,13 +357,13 @@ fun Roadmap() {
                 )
                 Milestone(
                     name = "Beta",
-                    date = "Planned for Feb 28, 2027",
+                    date = "Planned for Jun 30, 2027",
                     who = "For everyone",
                     body = "Initial features complete and no more breaking changes. Work shifts to stability and the remaining bugs.",
                 )
                 Milestone(
                     name = "Stable",
-                    date = "Planned for May 31, 2027",
+                    date = "Planned for Sep 30, 2027",
                     who = "On Android, iPhone and desktop",
                     body = "Production ready, with every critical and high-priority bug fixed.",
                 )
