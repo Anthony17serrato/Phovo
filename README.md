@@ -130,8 +130,8 @@ Every release's notes start with these steps too, from
 | Milestone | Date | Who can use it | What to expect |
 | --- | --- | --- | --- |
 | **Alpha** | October 31, 2026 | Early testers | Core features under test. Bugs, instability and breaking changes with no backward compatibility. |
-| **Beta** | February 28, 2027 | Public | Initial features complete and no more breaking changes. Work shifts to stability and remaining bugs. |
-| **Stable** | May 31, 2027 | Android, iOS and desktop | Production ready, with all critical and high-priority bugs fixed. |
+| **Beta** | June 30, 2027 | Public | Initial features complete and no more breaking changes. Work shifts to stability and remaining bugs. |
+| **Stable** | September 30, 2027 | Android, iOS and desktop | Production ready, with all critical and high-priority bugs fixed. |
 
 Wear OS, Android XR and Android TV apps may follow if there's demand for them.
 

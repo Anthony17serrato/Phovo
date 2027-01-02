@@ -44,6 +44,16 @@ jobs:
             across platforms, coroutine and lifecycle misuse, threading issues, and
             resource leaks. Then flag missing tests for new logic in commonMain.
 
+            Read `versionName` in `version.properties`. While it is an alpha, the app is not in
+            production: the phone and server apps are always updated together, and dev data can
+            be cleared. Until then, don't flag or suggest:
+            - compatibility between builds from before and after the PR, such as a new required
+              field in a request or response, a removed endpoint, or `PhovoProtocol.VERSION` not
+              being bumped
+            - missing database migrations or version bumps, or losing existing local data
+            - defaults, fallbacks or shims whose only purpose is supporting older builds or data
+            Do still flag client and server code that disagree with each other within the PR.
+
             Start with `gh pr view --comments` so you don't repeat feedback that has
             already been given. Put specific issues in inline comments. Leave one short
             top-level summary comment that covers only problems found; don't list the
