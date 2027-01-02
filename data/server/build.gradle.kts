@@ -35,5 +35,10 @@ kotlin {
             implementation(libs.ktor.server.content.negotiation)
             implementation(libs.jmdns)
         }
+
+        jvmTest.dependencies {
+            implementation(libs.ktor.server.test.host)
+            implementation(libs.bundles.room.common.kmp)
+        }
     }
 }
